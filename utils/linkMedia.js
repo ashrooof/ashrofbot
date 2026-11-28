@@ -24,7 +24,7 @@ const ALLOWED_HOSTS = [
 ];
 const SITES_TEXT = 'TikTok, Facebook o X';
 const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp']);
-const MISSING_MSG = 'Falta instalar yt-dlp, todavía no puedo bajar links.';
+const MISSING_MSG = '⚠️ تحميل الروابط مش متاح حاليًا، محتاجين نثبت أداة yt-dlp.';
 let ytDlpMissing = false;
 
 function isYtDlpMissing() {
@@ -88,12 +88,12 @@ function downloadError(err) {
     ytDlpMissing = true;
     e.userMsg = MISSING_MSG;
   }
-  else if (err.code === 101) e.userMsg = 'Ese video dura más de 2 minutos. Usa uno más corto.';
-  else if (err.killed) e.userMsg = 'El link tardó demasiado en bajar. Prueba con otro.';
-  else if (msg.includes('max-filesize') || msg.includes('larger than max')) e.userMsg = 'Ese video pesa más de 50MB.';
-  else if (msg.includes('private') || msg.includes('login') || msg.includes('cookies')) e.userMsg = 'Ese video es privado o pide iniciar sesión.';
-  else if (msg.includes('unsupported url')) e.userMsg = `No reconozco ese link. Prueba con ${SITES_TEXT}.`;
-  else e.userMsg = 'No pude bajar ese link. Revisa que sea público y prueba otra vez.';
+  else if (err.code === 101) e.userMsg = '❌ الفيديو أطول من دقيقتين، ابعت فيديو أقصر.';
+  else if (err.killed) e.userMsg = '⏳ تحميل الرابط أخد وقت طويل، جرّب رابط تاني.';
+  else if (msg.includes('max-filesize') || msg.includes('larger than max')) e.userMsg = '❌ حجم الفيديو أكبر من 50 ميجابايت.';
+  else if (msg.includes('private') || msg.includes('login') || msg.includes('cookies')) e.userMsg = '🔒 الفيديو ده خاص أو محتاج تسجيل دخول، جرّب فيديو عام.';
+  else if (msg.includes('unsupported url')) e.userMsg = `❌ مش قادر أتعرف على الرابط ده. الروابط المدعومة: ${SITES_TEXT}.`;
+  else e.userMsg = '❌ مقدرتش أحمل الفيديو من الرابط، اتأكد إنه عام وجرب تاني.';
   return e;
 }
 
@@ -102,9 +102,9 @@ function downloadError(err) {
  * @returns {Promise<{ file: string, isVideo: boolean }>}
  */
 async function downloadLink(url) {
-  if (!/^https?:\/\//i.test(url)) throw Object.assign(new Error('link inválido'), { userMsg: 'Ese link no es válido.' });
+  if (!/^https?:\/\//i.test(url)) throw Object.assign(new Error('link inválido'), { userMsg: '❌ الرابط ده غير صحيح.' });
   if (!isAllowedLink(url)) {
-    throw Object.assign(new Error(`sitio no permitido: ${url}`), { userMsg: `Ese sitio no está permitido. Usa ${SITES_TEXT}.` });
+    throw Object.assign(new Error(`sitio no permitido: ${url}`), { userMsg: `❌ الموقع ده مش مدعوم. استخدم ${SITES_TEXT}.` });
   }
   const base = filepathTemp('stk_link', '');
   const args = [
@@ -126,10 +126,10 @@ async function downloadLink(url) {
   }
   const file = out.stdout.trim().split('\n').pop()?.trim();
   if (!file) {
-    throw Object.assign(new Error('yt-dlp no bajó el archivo (más grande que --max-filesize)'), { userMsg: 'Ese video pesa más de 50MB.' });
+    throw Object.assign(new Error('yt-dlp no bajó el archivo (más grande que --max-filesize)'), { userMsg: '❌ حجم الفيديو أكبر من 50 ميجابايت.' });
   }
   if (!existsSync(file)) {
-    throw Object.assign(new Error('yt-dlp no dejó archivo'), { userMsg: 'No pude bajar ese link.' });
+    throw Object.assign(new Error('yt-dlp no dejó archivo'), { userMsg: '❌ مقدرتش أحمل الفيديو من الرابط.' });
   }
   const ext = path.extname(file).slice(1).toLowerCase();
   return { file, isVideo: !IMAGE_EXTS.has(ext) };

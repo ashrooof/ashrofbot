@@ -9,9 +9,9 @@ const GROUP_MAX       = 25;
 const STICKER_WINDOW_MS = 60 * 60 * 1000;
 const STICKER_MAX       = 10;
 
-const HEAVY_COMMANDS = new Set(['#s+a', '#tomp4', '#stickertovideo', '#s2mp4', '#recortar', '#1:1', '#1x1', '#square']);
+const HEAVY_COMMANDS = new Set(['#ashrof']);
 
-const STICKER_COMMANDS = new Set(['#s', '#sticker', '#stiker', '#s+a']);
+const STICKER_COMMANDS = new Set(['#ashrof']);
 
 const userBuckets    = new Map();
 const heavyBuckets   = new Map();
@@ -84,12 +84,12 @@ function checkRateLimit(userId, { chatId, isGroup = false, heavy = false, sticke
 }
 
 function rateLimitMessage({ reason, remaining }) {
-  if (reason === 'sticker') return `Llegaste al límite de ${STICKER_MAX} stickers por hora. Podrás hacer más en ${Math.ceil(remaining / 60)} min.`;
-  if (reason === 'group') return `El bot está recibiendo muchos comandos en este grupo. Esperen ${remaining}s.`;
-  if (reason === 'heavy') return `Solo puedes usar ${HEAVY_MAX} conversiones por minuto. Espera ${remaining}s.`;
-  if (reason === 'heavyCooldown') return `Espera ${remaining}s antes de otra conversión.`;
-  if (reason === 'cooldown') return `Espera ${remaining}s entre comandos.`;
-  return `Vas muy rápido. Espera ${remaining}s.`;
+  if (reason === 'sticker') return `⚠️ وصلت للحد الأقصى ${STICKER_MAX} ملصقات في الساعة. استنى ${Math.ceil(remaining / 60)} دقيقة.`;
+  if (reason === 'group') return `⚠️ البوت عليه ضغط في الجروب. استنوا ${remaining} ثانية.`;
+  if (reason === 'heavy') return `⚠️ وصلت لحد التحويلات المسموح. استنى ${remaining} ثانية.`;
+  if (reason === 'heavyCooldown') return `⏳ استنى ${remaining} ثانية قبل تحويل فيديو تاني.`;
+  if (reason === 'cooldown') return `⏳ استنى ${remaining} ثانية بين الأوامر.`;
+  return `⚠️ بتبعت بسرعة. استنى ${remaining} ثانية.`;
 }
 
 module.exports = { checkRateLimit, rateLimitMessage, HEAVY_COMMANDS, STICKER_COMMANDS };

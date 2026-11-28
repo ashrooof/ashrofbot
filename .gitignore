@@ -9,3 +9,17 @@ tmp/
 *.mp4
 bin/
 config/settings.json
+
+# Secrets and environment
+.env
+.env.*
+!.env.example
+
+# Sessions and temporary files
+temp/
+*.session
+*.log
+
+# Local backups
+backup_before_ashrooof*/
+backups/

@@ -3,7 +3,6 @@
 const fs = require('fs');
 const path = require('path');
 const pino = require('pino');
-const qrcode = require('qrcode-terminal');
 const logger = require('./utils/logger');
 const { getMessageContent } = require('./utils/common');
 const { checkRateLimit, rateLimitMessage, HEAVY_COMMANDS, STICKER_COMMANDS } = require('./utils/rateLimit');
@@ -18,13 +17,12 @@ const { installFluentFfmpegQueue, runWithPriority } = require('./utils/ffmpegQue
 installFluentFfmpegQueue();
 
 const commands = new Map();
-for (const name of ['stickers', 'toimg', 'tomp4', 'namesticker', 'recortar', 'owner']) {
+for (const name of ['stickers', 'info']) {
   const plugin = require(`./plugins/${name}`);
   for (const c of [plugin.command, ...(plugin.aliases || [])]) commands.set(c, plugin);
 }
 
 const AUTH_DIR = path.join(__dirname, 'baileys_auth_info');
-const QR_FILE = path.join(__dirname, 'qr.txt');
 let pairingNumber = (process.env.PAIRING_NUMBER || '').replace(/\D/g, '');
 let pairingAsked = !!pairingNumber;
 let sessionReset = false;
@@ -55,13 +53,8 @@ function askPairingNumber() {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   const question = (q) => new Promise((resolve) => rl.question(q, (a) => resolve(String(a || '').trim())));
   const askMode = async () => {
-    console.log('\n¿Cómo quieres vincular el bot?');
-    console.log('1. Con código');
-    console.log('2. Con QR');
-    const mode = await question('Escribe 1 o 2: ');
-    if (mode === '1' || mode === '2') return mode;
-    console.log('Opción no válida.');
-    return askMode();
+    console.log('\nVincula el bot usando tu número de WhatsApp.');
+    return '1';
   };
   const askNumber = async () => {
     console.log('\nEscribe el número de WhatsApp del bot todo junto, sin espacios y con el código de país.');
@@ -114,6 +107,7 @@ function askOwnerNumber() {
 }
 
 let sock = null;
+let shuttingDown = false;
 let connectionInProgress = false;
 let reconnectTimer = null;
 let reconnectAttempts = 0;
@@ -200,7 +194,7 @@ async function handleMessagesUpsert({ messages, type }) {
 }
 
 function scheduleReconnect() {
-  if (reconnectTimer) return;
+  if (shuttingDown || reconnectTimer) return;
   const delay = Math.min(5000 * (2 ** reconnectAttempts), 5 * 60 * 1000);
   reconnectAttempts++;
   logger.info(`Nuevo intento de conexión en ${Math.round(delay / 1000)} segundos.`);
@@ -284,11 +278,7 @@ async function connectToWhatsApp() {
     }
 
     currentSock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
-      if (qr && !pairingNumber) {
-        qrcode.generate(qr, { small: true });
-        try { fs.writeFileSync(QR_FILE, qr); } catch {}
-        logger.info('QR nuevo listo para escanear (qr.txt).');
-      }
+
 
       if (connection === 'close') {
         if (currentSock !== sock) return;
@@ -311,7 +301,6 @@ async function connectToWhatsApp() {
       if (connection === 'open') {
         reconnectAttempts = 0;
         if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
-        try { fs.unlinkSync(QR_FILE); } catch {}
         logger.info('Bot Conectado');
         startTempCleaner();
       }
@@ -326,8 +315,26 @@ async function connectToWhatsApp() {
   }
 }
 
-process.on('unhandledRejection', (r) => logger.error(`Unhandled Rejection: ${r?.stack || r}`));
-process.on('uncaughtException', (e) => logger.error(`Uncaught Exception: ${e?.stack || e}`));
+async function shutdown(signal, exitCode = 0) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info(`Cerrando el bot: ${signal}`);
+  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+  try {
+    if (sock?.end) await sock.end(undefined);
+  } catch (e) {
+    logger.error(`Error cerrando WhatsApp: ${e?.stack || e}`);
+  }
+  process.exit(exitCode);
+}
 
-console.log('Si encuentras un error, avísalo en https://github.com/opgbl/botstickers/issues\n');
+process.on('SIGINT', () => { void shutdown('SIGINT'); });
+process.on('SIGTERM', () => { void shutdown('SIGTERM'); });
+process.on('unhandledRejection', (r) => logger.error(`Unhandled Rejection: ${r?.stack || r}`));
+process.on('uncaughtException', (e) => {
+  logger.error(`Uncaught Exception: ${e?.stack || e}`);
+  void shutdown('uncaughtException', 1);
+});
+
+console.log('╭━━〔 ASHROF BOT ⚡〕━━╮\n🔥 جاهزين لصناعة ملصقات بالصوت!\n');
 connectToWhatsApp();

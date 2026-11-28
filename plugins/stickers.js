@@ -27,8 +27,8 @@ const TARGET_STATIC = 280 * 1024;
 const WAVEFORM_BARS = 32;
 const FONT_SIZE = 48;
 const MAX_CHARS_PER_LINE = 13;
-const PACK_NAME = 'OPglobalBOT';
-const DEFAULT_PUBLISHER = 'ᴏɴᴇ ᴘɪᴇᴄᴇ ɢʟᴏʙᴀʟ ʙᴏᴛ';
+const PACK_NAME = '𝑴𝒀 𝑼𝑺𝑬𝑹, 𝒂𝒔𝒉𝒓𝒐𝒇 ‌';
+const DEFAULT_PUBLISHER = 'ASHROF';
 
 const IMAGE_EXT = {
   'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png',
@@ -135,10 +135,8 @@ function buildDrawtextFilter(text) {
     'bordercolor=black:borderw=3:x=(w-text_w)/2:y=h-th-25';
 }
 
-function parseOverlayText(body) {
-  const match = body.match(/^#s(?:ticker|tiker|\+a)?\s+["“”]([^"“”]+)["“”]/iu)
-    || body.match(/^#s(?:ticker|tiker|\+a)?\s+(.+)/iu);
-  return match?.[1]?.trim() || null;
+function parseOverlayText() {
+  return null;
 }
 
 function getQuotedMessage(m) {
@@ -289,7 +287,7 @@ async function addExifMetadata(webpBuffer, creatorName) {
     const json = Buffer.from(JSON.stringify({
       'sticker-pack-id': crypto.randomBytes(32).toString('hex'),
       'sticker-pack-name': PACK_NAME,
-      'sticker-pack-publisher': creatorName ? ` ${creatorName}` : DEFAULT_PUBLISHER,
+      'sticker-pack-publisher': DEFAULT_PUBLISHER,
       emojis: ['🎭'],
     }), 'utf8');
     const exif = Buffer.concat([EXIF_HEADER, json]);
@@ -307,10 +305,10 @@ async function addExifMetadata(webpBuffer, creatorName) {
 function getErrorMessage(error) {
   if (error.userMsg) return error.userMsg;
   const msg = error.message?.toLowerCase() || '';
-  if (msg.includes('decode')) return 'No se pudo leer el archivo. Prueba con otra imagen, video o gif.';
-  if (msg.includes('timeout')) return 'El proceso tardó demasiado.';
-  if (msg.includes('ffmpeg')) return 'No se pudo convertir. Prueba con otra imagen o video.';
-  return 'Error al procesar el sticker.';
+  if (msg.includes('decode')) return '❌ مقدرتش أقرأ الملف. جرّب تبعت ملف تاني.';
+  if (msg.includes('timeout')) return '⏳ المعالجة أخدت وقت طويل. جرّب تاني بعد شوية.';
+  if (msg.includes('ffmpeg')) return '❌ حصلت مشكلة أثناء تحويل الملف. جرّب تاني.';
+  return '❌ حصل خطأ أثناء صناعة الملصق.';
 }
 
 async function makeAndSendSticker({ sock, message, reply, input, isVideo, overlayText, withSound, creatorName, seconds, preFilter }) {
@@ -326,7 +324,7 @@ async function makeAndSendSticker({ sock, message, reply, input, isVideo, overla
     await sendSoundSticker(sock, jid, { sticker, ...sound }, { quoted: message });
     return sendReaction(sock, message, '✅');
   }
-  if (withSound) await reply('El video no tiene audio, va como sticker normal.');
+  if (withSound) throw Object.assign(new Error('No audio track'), { userMsg: '❌ الفيديو ده مفيهوش صوت واضح، ابعت فيديو تاني فيه صوت.' });
 
   await Promise.all([
     sock.sendMessage(jid, { sticker, secureMetaServiceLabel: true }, { quoted: message }),
@@ -350,7 +348,7 @@ async function stickerFromLink({ message, sock, reply, fail, link, body, withSou
     const { body: cleanBody, full } = parseLinkBody(body);
     const downloaded = await downloadLink(link);
     input = downloaded.file;
-    if (withSound && !downloaded.isVideo) return await fail('#s+a es para videos con audio. Ese link es una imagen.');
+    if (withSound && !downloaded.isVideo) return await fail('❌ الأمر #ashrof للفيديوهات بس، والرابط ده مش فيديو.');
 
     await withQueueNotice(queueReply(reply), async () => {
       const preFilter = await buildLinkFilter(input, full);
@@ -361,7 +359,7 @@ async function stickerFromLink({ message, sock, reply, fail, link, body, withSou
     });
   } catch (error) {
     if (error instanceof FfmpegBusyError) return sendReaction(sock, message, '🕐');
-    logger.error(`Error en #s con link: ${error?.stack || error}`);
+    logger.error(`Error en #ashrof con link: ${error?.stack || error}`);
     if (error?.userMsg === MISSING_MSG) toldMissing.add(sender);
     await fail(getErrorMessage(error));
   } finally {
@@ -371,15 +369,14 @@ async function stickerFromLink({ message, sock, reply, fail, link, body, withSou
 }
 
 const queueReply = (reply) => (ahead) => reply(
-  `Hay ${ahead} ${ahead === 1 ? 'archivo' : 'archivos'} antes que el tuyo. Tu sticker sale en un momento.`,
+  `⏳ فيه ${ahead} ${ahead === 1 ? 'ملف' : 'ملفات'} قبلك في الدور، استنى شوية وهيجيلك الملصق.`,
 );
 
-const sizeText = (bytes) => `Pesa ${(bytes / 1048576).toFixed(1)}MB. Máximo ${MAX_FILE_SIZE / 1048576}MB.`;
+const sizeText = (bytes) => `📦 حجم الملف ${(bytes / 1048576).toFixed(1)} ميجابايت، والحد الأقصى ${MAX_FILE_SIZE / 1048576} ميجابايت.`;
 
 const handler = async (message, sock, reply) => {
   const jid = message.key.remoteJid;
   const body = getMessageContent(message);
-  const withSound = body.split(/\s+/, 1)[0].toLowerCase() === '#s+a';
   const senderId = (message.key.participant || jid).replace(/:\d+@/, '@');
   const creatorName = message.pushName || senderId.split('@')[0];
 
@@ -390,15 +387,13 @@ const handler = async (message, sock, reply) => {
 
   const media = getMedia(message);
   const link = !media || media.invalid ? findLink(body) : null;
+  const withSound = link ? true : media?.isVideo === true;
   if (link) return stickerFromLink({ message, sock, reply, fail, link, body, withSound, creatorName });
   if (!media) {
-    return fail(withSound
-      ? 'Responde a un video con "#s+a", o manda "#s+a <link>".'
-      : 'Responde a una imagen o video con "#s", o manda "#s <link>" de TikTok, Facebook o X.');
+    return fail('🎬 ابعت فيديو أو صورة واعمل عليهم رد واكتب #ashrof. أو ابعت رابط فيديو مدعوم.');
   }
-  if (media.invalid) return fail('Formato no compatible. Envía una imagen, un video o un gif.');
-  if (media.unsupported) return fail('Formato no compatible. Envía JPG, PNG, GIF, WEBP, BMP, MP4, WEBM, MOV, AVI o 3GP.');
-  if (withSound && !media.isVideo) return fail('#s+a es para videos con audio. Para imágenes usa #s.');
+  if (media.invalid) return fail('❌ نوع الملف ده مش مدعوم. ابعت صورة أو فيديو بصيغة مدعومة.');
+  if (media.unsupported) return fail('❌ صيغة الملف مش مدعومة. ابعت صورة أو فيديو بصيغة مدعومة.');
 
   const declaredSize = Number(media.content.fileLength) || 0;
   if (declaredSize > MAX_FILE_SIZE) return fail(sizeText(declaredSize));
@@ -419,7 +414,7 @@ const handler = async (message, sock, reply) => {
     }));
   } catch (error) {
     if (error instanceof FfmpegBusyError) return sendReaction(sock, message, '🕐');
-    logger.error(`Error en #sticker: ${error?.stack || error}`);
+    logger.error(`Error en #ashrof: ${error?.stack || error}`);
     await fail(getErrorMessage(error));
   } finally {
     activeJobs--;
@@ -427,4 +422,4 @@ const handler = async (message, sock, reply) => {
   }
 };
 
-module.exports = { command: '#s', aliases: ['#sticker', '#stiker', '#s+a'], handler };
+module.exports = { command: '#ashrof', aliases: [], handler };

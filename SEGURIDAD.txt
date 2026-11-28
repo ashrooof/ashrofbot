@@ -1,72 +1,48 @@
+SEGURIDAD - ASHROF BOT ⚡
+
 ¿ES SEGURO ESTE BOT?
 
-Sí, no es un virus. Todo lo que trae el zip son archivos de texto con
-código, así que puedes abrirlos y leer lo que hacen.
+ASHROF BOT es un proyecto de código abierto. Puedes revisar sus archivos para conocer su funcionamiento. Sin embargo, ningún bot conectado a WhatsApp está libre de riesgos.
 
+QUÉ HACE
 
-Qué hace
+- Se conecta a tu cuenta de WhatsApp mediante un dispositivo vinculado.
+- Responde a los comandos #ashrof y #info.
+- Convierte imágenes en stickers estáticos.
+- Convierte videos con audio en stickers con sonido.
+- Rechaza los videos que no contienen audio.
+- Puede descargar videos desde enlaces compatibles de TikTok, Facebook y X mediante yt-dlp.
 
-- Se conecta a tu WhatsApp como dispositivo vinculado, igual que
-  WhatsApp Web.
-- Responde solo cuando alguien manda un comando (#s, #s+a, #toimg,
-  #tomp4, #recortar, #s-name y los del dueño). Nunca manda mensajes
-  por su cuenta ni publica estados.
-- Los comandos del dueño (#grupos, #privado, #listagrupos, #permitir y
-  #quitar) solo funcionan con tu número personal. Si otra persona los
-  manda, el bot no le contesta.
-- Convierte en stickers las fotos y videos que le mandan, y borra solo
-  los archivos temporales.
+CONEXIONES EXTERNAS
 
+- Durante la instalación, npm y Termux descargan los paquetes necesarios.
+- Las actualizaciones se realizan manualmente; start.sh no consulta GitHub ni descarga actualizaciones automáticamente.
+- Baileys se conecta a los servidores de WhatsApp para mantener la sesión y procesar mensajes.
+- yt-dlp accede a la plataforma externa del enlace cuando se solicita descargar un video.
+- Estas conexiones implican que no se debe asumir que toda la actividad y los datos permanecen exclusivamente en el teléfono.
 
-Qué no hace
+DATOS Y ARCHIVOS IMPORTANTES
 
-- No manda tus datos, fotos ni mensajes a otros servidores.
-- No lee tus contactos ni los archivos del teléfono.
-- No pide contraseñas ni datos de pago.
+- La carpeta baileys_auth_info contiene los datos de autenticación de WhatsApp.
+- No compartas ni publiques esa carpeta. Alguien que obtenga esos archivos podría acceder a tu sesión.
+- Protege también config/owners.json y cualquier archivo que contenga información privada.
+- No subas credenciales, sesiones ni archivos privados a GitHub.
+- Para cerrar la sesión, puedes hacerlo desde WhatsApp en Dispositivos vinculados.
 
+RECOMENDACIONES
 
-A qué se conecta
+- Nunca compartas tu código de vinculación de WhatsApp.
+- No compartas archivos de sesión ni credenciales.
+- Descarga el proyecto únicamente de una fuente de confianza.
+- No abras enlaces sospechosos ni descargues videos de sitios desconocidos.
+- Mantén Node.js, Termux y las dependencias actualizados.
+- Protege tu teléfono con bloqueo de pantalla.
+- Considera utilizar un número secundario para el bot.
 
-- Al instalarse, descarga lo que necesita de Termux (pkg) y de npm, que
-  son los sitios oficiales.
-- Cuando arranca, consulta en GitHub cuál es la versión actual de
-  WhatsApp Web. Después solo habla con WhatsApp.
-- Al iniciarlo, revisa en GitHub si hay una versión nueva del bot. Solo
-  la descarga si tú aceptas.
-- Si alguien usa #s <link>, el bot baja ese video del sitio del link
-  (TikTok, Facebook o X) con yt-dlp. Otros sitios no están
-  permitidos.
+RIESGOS DE WHATSAPP
 
+El uso de automatizaciones no oficiales puede incumplir las condiciones de WhatsApp. Esto puede provocar restricciones o el bloqueo de la cuenta. Utiliza el bot con responsabilidad y evita enviar mensajes masivos.
 
-Dónde quedan tus datos
+IMPORTANTE
 
-Tu sesión de WhatsApp se guarda en la carpeta baileys_auth_info de tu
-teléfono y no se sube a ningún lado. Para borrarla, cierra el bot y
-borra esa carpeta. También puedes cerrar la sesión desde WhatsApp, en
-Dispositivos vinculados.
-
-Tu número de dueño se guarda en config/owners.json, y lo que eliges con
-#grupos, #privado y #permitir se guarda en config/settings.json. Los
-dos archivos se quedan en tu teléfono.
-
-
-Cosas a tener en cuenta
-
-- WhatsApp no permite oficialmente bots en cuentas normales, así que
-  hay un riesgo pequeño de que bloqueen el número. Si te preocupa, usa
-  un número que no sea el principal.
-- Lo mejor es que el bot lo uses solo tú o un grupo pequeño. Mientras
-  menos gente mande comandos, menos riesgo hay. Con "#privado off" el
-  bot deja de responder en chats privados, y con "#permitir" puedes
-  dejarlo solo en los grupos que elijas.
-- Escribe bien tu número de dueño. La persona que tenga ese número
-  puede usar el bot sin límites y manejar sus comandos.
-- Publicar el número del bot es un riesgo. Si mucha gente le escribe,
-  el bot manda muchos mensajes seguidos, y WhatsApp puede tomarlo como
-  spam y bloquear el número. Si además algunas personas lo reportan,
-  el bloqueo es más probable. Por eso, si lo vas a publicar, usa un
-  número aparte que no te importe perder.
-- Descarga el bot solo de quien lo creó. Si alguien te pasa una copia
-  modificada, ya no se puede asegurar que sea igual.
-- Nunca compartas la carpeta baileys_auth_info: con ella alguien podría
-  entrar a tu WhatsApp.
+El usuario es responsable de proteger su cuenta, su teléfono y los archivos de autenticación. Revisa el código antes de ejecutar una versión modificada del proyecto.

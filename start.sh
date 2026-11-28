@@ -113,7 +113,7 @@ check_update() {
   echo "Bot actualizado."
   BOT_NO_UPDATE_CHECK=1 exec bash start.sh
 }
-check_update
+# check_update desactivado para proteger los cambios locales.
 
 NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]')
 if [ "$NODE_MAJOR" -lt 20 ]; then
@@ -128,9 +128,9 @@ fi
 
 if ! command -v yt-dlp >/dev/null && [ ! -x bin/yt-dlp ] && [ -z "$YTDLP_PATH" ]; then
   if [ "$IS_TERMUX" = 1 ]; then
-    echo "Opcional: para hacer stickers desde links (#s <link>) instala yt-dlp: pkg install -y yt-dlp"
+    echo "Opcional: para hacer stickers desde links (#ashrof <link>) instala yt-dlp: pkg install -y yt-dlp"
   else
-    echo "Opcional: para hacer stickers desde links (#s <link>) instala yt-dlp."
+    echo "Opcional: para hacer stickers desde links (#ashrof <link>) instala yt-dlp."
   fi
 fi
 
@@ -149,6 +149,8 @@ command -v termux-wake-lock >/dev/null && termux-wake-lock
 export FFMPEG_MAX_CONCURRENT="${FFMPEG_MAX_CONCURRENT:-3}"
 
 [ -t 1 ] && { clear 2>/dev/null || printf '\033c'; }
+
+trap 'echo "Deteniendo ASHROF BOT..."; exit 0' INT TERM
 
 while true; do
   node index.js
