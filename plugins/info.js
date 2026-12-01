@@ -28,7 +28,7 @@ const INFO_TEXT = [
   '',
   '┅┅━〔 📩 الدعم 〕┅┅━',
   '💬 https://wa.me/ashrof',
-].join('\\n');
+].join('\n');
 
 async function handler(message, sock) {
   const jid = message.key.remoteJid;
