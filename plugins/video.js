@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('fs').promises;
+const path = require('path');
 const { findLink, downloadLink, isYtDlpMissing, MISSING_MSG, MAX_DOWNLOAD_BYTES } = require('../utils/linkMedia');
 const { sendReaction } = require('../utils/common');
 
@@ -19,9 +20,11 @@ async function handler(message, sock, reply, isGroup, body) {
     const stat = await fs.stat(file);
     if (stat.size > MAX_DOWNLOAD_BYTES) return reply('❌ حجم الفيديو أكبر من 50 ميجابايت.');
 
+    const ext = path.extname(file).toLowerCase();
+    const mimetype = ext === '.webm' ? 'video/webm' : ext === '.mov' ? 'video/quicktime' : 'video/mp4';
     await sock.sendMessage(jid, {
       video: await fs.readFile(file),
-      mimetype: 'video/mp4',
+      mimetype,
       caption: '🎬 ASHROF BOT',
     }, { quoted: message });
     await sendReaction(sock, message, '✅');
