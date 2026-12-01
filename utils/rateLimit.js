@@ -9,7 +9,7 @@ const GROUP_MAX       = 25;
 const STICKER_WINDOW_MS = 60 * 60 * 1000;
 const STICKER_MAX       = 10;
 
-const HEAVY_COMMANDS = new Set(['#ashrof']);
+const HEAVY_COMMANDS = new Set(['#ashrof', '#pashrof', '#dashrof']);
 
 const STICKER_COMMANDS = new Set(['#ashrof']);
 
