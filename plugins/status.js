@@ -6,7 +6,7 @@ const { sendReaction, unwrapMessage } = require('../utils/common');
 const MAX_STATUS_SIZE = 50 * 1024 * 1024;
 
 function getQuotedMedia(message) {
-  const current = message?.message || {};
+  const current = unwrapMessage(message?.message) || {};
   for (const value of Object.values(current)) {
     const quoted = unwrapMessage(value?.contextInfo?.quotedMessage);
     if (!quoted) continue;
