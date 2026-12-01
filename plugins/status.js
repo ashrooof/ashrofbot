@@ -1,14 +1,14 @@
 'use strict';
 
 const { downloadContentFromMessage } = require('../utils/baileys');
-const { sendReaction } = require('../utils/common');
+const { sendReaction, unwrapMessage } = require('../utils/common');
 
 const MAX_STATUS_SIZE = 50 * 1024 * 1024;
 
 function getQuotedMedia(message) {
   const current = message?.message || {};
   for (const value of Object.values(current)) {
-    const quoted = value?.contextInfo?.quotedMessage;
+    const quoted = unwrapMessage(value?.contextInfo?.quotedMessage);
     if (!quoted) continue;
     if (quoted.imageMessage) return { content: quoted.imageMessage, type: 'image', kind: 'image' };
     if (quoted.videoMessage) return { content: quoted.videoMessage, type: 'video', kind: 'video' };
