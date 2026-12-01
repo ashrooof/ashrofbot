@@ -19,10 +19,14 @@ const BORDER_MIN_PX = 8; // menos que esto no cuenta como borde
 const TOP_BIAS = 0.2; // 0 = pegado arriba, 0.5 = centro exacto
 const ALLOWED_HOSTS = [
   'tiktok.com',
+  'facebook.com', 'fb.com', 'fb.watch',
+  'x.com', 'twitter.com',
+];
+const VIDEO_ALLOWED_HOSTS = [
+  'tiktok.com',
   'instagram.com',
   'youtube.com', 'youtu.be',
   'facebook.com', 'fb.com', 'fb.watch',
-  'x.com', 'twitter.com',
 ];
 const SITES_TEXT = 'TikTok, Instagram, YouTube, Facebook o X';
 const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp']);
@@ -44,14 +48,14 @@ execFile(ytDlpPath(), ['--version'], { timeout: 30 * 1000 }, (err) => {
   if (err?.code === 'ENOENT') ytDlpMissing = true;
 });
 
-function isAllowedLink(url) {
+function isAllowedLink(url, allowedHosts = ALLOWED_HOSTS) {
   let host;
   try {
     host = new URL(url).hostname.toLowerCase();
   } catch {
     return false;
   }
-  return ALLOWED_HOSTS.some((d) => host === d || host.endsWith(`.${d}`));
+  return allowedHosts.some((d) => host === d || host.endsWith(`.${d}`));
 }
 
 /** Primer link http(s) del texto, o null. */
@@ -102,9 +106,9 @@ function downloadError(err) {
  * Descarga el link a un archivo temporal.
  * @returns {Promise<{ file: string, isVideo: boolean }>}
  */
-async function downloadLink(url) {
+async function downloadLink(url, allowedHosts = ALLOWED_HOSTS) {
   if (!/^https?:\/\//i.test(url)) throw Object.assign(new Error('link inválido'), { userMsg: '❌ الرابط ده غير صحيح.' });
-  if (!isAllowedLink(url)) {
+  if (!isAllowedLink(url, allowedHosts)) {
     throw Object.assign(new Error(`sitio no permitido: ${url}`), { userMsg: `❌ الموقع ده مش مدعوم. استخدم ${SITES_TEXT}.` });
   }
   const base = filepathTemp('stk_link', '');
@@ -169,4 +173,4 @@ async function buildLinkFilter(file, full) {
   return parts.join(',') || null;
 }
 
-module.exports = { findLink, isAllowedLink, parseLinkBody, downloadLink, buildLinkFilter, isYtDlpMissing, MISSING_MSG, MAX_DOWNLOAD_BYTES };
+module.exports = { findLink, isAllowedLink, parseLinkBody, downloadLink, buildLinkFilter, isYtDlpMissing, MISSING_MSG, MAX_DOWNLOAD_BYTES, VIDEO_ALLOWED_HOSTS };
