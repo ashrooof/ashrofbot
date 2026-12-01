@@ -11,18 +11,20 @@ const { resolveFfmpegPath } = require('./ffmpegBin');
 const { execFfmpeg } = require('./ffmpegQueue');
 
 const URL_RE = /https?:\/\/[^\s<>"“”]+/i;
+const MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024;
 const MAX_DOWNLOAD = '50M';
-const MAX_LINK_SECONDS = 120;
 const DOWNLOAD_TIMEOUT_MS = 90 * 1000;
 const CROPDETECT_TIMEOUT_MS = 30 * 1000;
 const BORDER_MIN_PX = 8; // menos que esto no cuenta como borde
 const TOP_BIAS = 0.2; // 0 = pegado arriba, 0.5 = centro exacto
 const ALLOWED_HOSTS = [
   'tiktok.com',
+  'instagram.com',
+  'youtube.com', 'youtu.be',
   'facebook.com', 'fb.com', 'fb.watch',
   'x.com', 'twitter.com',
 ];
-const SITES_TEXT = 'TikTok, Facebook o X';
+const SITES_TEXT = 'TikTok, Instagram, YouTube, Facebook o X';
 const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp']);
 const MISSING_MSG = '⚠️ تحميل الروابط مش متاح حاليًا، محتاجين نثبت أداة yt-dlp.';
 let ytDlpMissing = false;
@@ -88,7 +90,6 @@ function downloadError(err) {
     ytDlpMissing = true;
     e.userMsg = MISSING_MSG;
   }
-  else if (err.code === 101) e.userMsg = '❌ الفيديو أطول من دقيقتين، ابعت فيديو أقصر.';
   else if (err.killed) e.userMsg = '⏳ تحميل الرابط أخد وقت طويل، جرّب رابط تاني.';
   else if (msg.includes('max-filesize') || msg.includes('larger than max')) e.userMsg = '❌ حجم الفيديو أكبر من 50 ميجابايت.';
   else if (msg.includes('private') || msg.includes('login') || msg.includes('cookies')) e.userMsg = '🔒 الفيديو ده خاص أو محتاج تسجيل دخول، جرّب فيديو عام.';
@@ -112,7 +113,6 @@ async function downloadLink(url) {
     '-f', 'b', '-S', 'res:540',
     '-N', '4',
     '--max-filesize', MAX_DOWNLOAD,
-    '--break-match-filters', `duration <=? ${MAX_LINK_SECONDS}`,
     '--ffmpeg-location', resolveFfmpegPath(),
     '-o', `${base}.%(ext)s`,
     '--print', 'after_move:filepath', '--no-simulate',
@@ -169,4 +169,4 @@ async function buildLinkFilter(file, full) {
   return parts.join(',') || null;
 }
 
-module.exports = { findLink, isAllowedLink, parseLinkBody, downloadLink, buildLinkFilter, isYtDlpMissing, MISSING_MSG };
+module.exports = { findLink, isAllowedLink, parseLinkBody, downloadLink, buildLinkFilter, isYtDlpMissing, MISSING_MSG, MAX_DOWNLOAD_BYTES };
