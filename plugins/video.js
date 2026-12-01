@@ -2,7 +2,7 @@
 
 const fs = require('fs').promises;
 const path = require('path');
-const { findLink, downloadLink, isYtDlpMissing, MISSING_MSG, MAX_DOWNLOAD_BYTES } = require('../utils/linkMedia');
+const { findLink, downloadLink, isYtDlpMissing, MISSING_MSG, MAX_DOWNLOAD_BYTES, VIDEO_ALLOWED_HOSTS } = require('../utils/linkMedia');
 const { sendReaction } = require('../utils/common');
 
 async function handler(message, sock, reply, isGroup, body) {
@@ -14,7 +14,7 @@ async function handler(message, sock, reply, isGroup, body) {
   let file = null;
   try {
     await sendReaction(sock, message, '⏳');
-    const downloaded = await downloadLink(link);
+    const downloaded = await downloadLink(link, VIDEO_ALLOWED_HOSTS);
     file = downloaded.file;
     if (!downloaded.isVideo) return reply('❌ الرابط ده مش فيديو. ابعت رابط فيديو عام.');
     const stat = await fs.stat(file);
