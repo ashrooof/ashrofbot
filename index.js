@@ -17,7 +17,7 @@ const { installFluentFfmpegQueue, runWithPriority } = require('./utils/ffmpegQue
 installFluentFfmpegQueue();
 
 const commands = new Map();
-for (const name of ['stickers', 'info']) {
+for (const name of ['stickers', 'info', 'status']) {
   const plugin = require(`./plugins/${name}`);
   for (const c of [plugin.command, ...(plugin.aliases || [])]) commands.set(c, plugin);
 }
