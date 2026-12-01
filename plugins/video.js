@@ -2,7 +2,7 @@
 
 const fs = require('fs').promises;
 const { findLink, downloadLink, isYtDlpMissing, MISSING_MSG, MAX_DOWNLOAD_BYTES } = require('../utils/linkMedia');
-const { sendReaction, filepathTemp } = require('../utils/common');
+const { sendReaction } = require('../utils/common');
 
 async function handler(message, sock, reply, isGroup, body) {
   const jid = message.key.remoteJid;
