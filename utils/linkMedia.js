@@ -11,8 +11,8 @@ const { resolveFfmpegPath } = require('./ffmpegBin');
 const { execFfmpeg } = require('./ffmpegQueue');
 
 const URL_RE = /https?:\/\/[^\s<>"“”]+/i;
+const MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024;
 const MAX_DOWNLOAD = '50M';
-const MAX_LINK_SECONDS = 120;
 const DOWNLOAD_TIMEOUT_MS = 90 * 1000;
 const CROPDETECT_TIMEOUT_MS = 30 * 1000;
 const BORDER_MIN_PX = 8; // menos que esto no cuenta como borde
@@ -22,7 +22,14 @@ const ALLOWED_HOSTS = [
   'facebook.com', 'fb.com', 'fb.watch',
   'x.com', 'twitter.com',
 ];
+const VIDEO_ALLOWED_HOSTS = [
+  'tiktok.com',
+  'instagram.com',
+  'youtube.com', 'youtu.be',
+  'facebook.com', 'fb.com', 'fb.watch',
+];
 const SITES_TEXT = 'TikTok, Facebook o X';
+const VIDEO_SITES_TEXT = 'TikTok, Instagram, YouTube o Facebook';
 const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp']);
 const MISSING_MSG = '⚠️ تحميل الروابط مش متاح حاليًا، محتاجين نثبت أداة yt-dlp.';
 let ytDlpMissing = false;
@@ -42,14 +49,14 @@ execFile(ytDlpPath(), ['--version'], { timeout: 30 * 1000 }, (err) => {
   if (err?.code === 'ENOENT') ytDlpMissing = true;
 });
 
-function isAllowedLink(url) {
+function isAllowedLink(url, allowedHosts = ALLOWED_HOSTS) {
   let host;
   try {
     host = new URL(url).hostname.toLowerCase();
   } catch {
     return false;
   }
-  return ALLOWED_HOSTS.some((d) => host === d || host.endsWith(`.${d}`));
+  return allowedHosts.some((d) => host === d || host.endsWith(`.${d}`));
 }
 
 /** Primer link http(s) del texto, o null. */
@@ -81,18 +88,17 @@ function run(runner, bin, args, timeout) {
   });
 }
 
-function downloadError(err) {
+function downloadError(err, sitesText = SITES_TEXT) {
   const msg = `${err.stderr || ''} ${err.message || ''}`.toLowerCase();
   const e = new Error(`yt-dlp: ${(err.stderr || err.message || '').trim().slice(-300)}`);
   if (err.code === 'ENOENT') {
     ytDlpMissing = true;
     e.userMsg = MISSING_MSG;
   }
-  else if (err.code === 101) e.userMsg = '❌ الفيديو أطول من دقيقتين، ابعت فيديو أقصر.';
   else if (err.killed) e.userMsg = '⏳ تحميل الرابط أخد وقت طويل، جرّب رابط تاني.';
   else if (msg.includes('max-filesize') || msg.includes('larger than max')) e.userMsg = '❌ حجم الفيديو أكبر من 50 ميجابايت.';
   else if (msg.includes('private') || msg.includes('login') || msg.includes('cookies')) e.userMsg = '🔒 الفيديو ده خاص أو محتاج تسجيل دخول، جرّب فيديو عام.';
-  else if (msg.includes('unsupported url')) e.userMsg = `❌ مش قادر أتعرف على الرابط ده. الروابط المدعومة: ${SITES_TEXT}.`;
+  else if (msg.includes('unsupported url')) e.userMsg = `❌ مش قادر أتعرف على الرابط ده. الروابط المدعومة: ${sitesText}.`;
   else e.userMsg = '❌ مقدرتش أحمل الفيديو من الرابط، اتأكد إنه عام وجرب تاني.';
   return e;
 }
@@ -101,10 +107,11 @@ function downloadError(err) {
  * Descarga el link a un archivo temporal.
  * @returns {Promise<{ file: string, isVideo: boolean }>}
  */
-async function downloadLink(url) {
+async function downloadLink(url, allowedHosts = ALLOWED_HOSTS) {
+  const sitesText = allowedHosts === VIDEO_ALLOWED_HOSTS ? VIDEO_SITES_TEXT : SITES_TEXT;
   if (!/^https?:\/\//i.test(url)) throw Object.assign(new Error('link inválido'), { userMsg: '❌ الرابط ده غير صحيح.' });
-  if (!isAllowedLink(url)) {
-    throw Object.assign(new Error(`sitio no permitido: ${url}`), { userMsg: `❌ الموقع ده مش مدعوم. استخدم ${SITES_TEXT}.` });
+  if (!isAllowedLink(url, allowedHosts)) {
+    throw Object.assign(new Error(`sitio no permitido: ${url}`), { userMsg: `❌ الموقع ده مش مدعوم. استخدم ${sitesText}.` });
   }
   const base = filepathTemp('stk_link', '');
   const args = [
@@ -112,7 +119,6 @@ async function downloadLink(url) {
     '-f', 'b', '-S', 'res:540',
     '-N', '4',
     '--max-filesize', MAX_DOWNLOAD,
-    '--break-match-filters', `duration <=? ${MAX_LINK_SECONDS}`,
     '--ffmpeg-location', resolveFfmpegPath(),
     '-o', `${base}.%(ext)s`,
     '--print', 'after_move:filepath', '--no-simulate',
@@ -122,7 +128,7 @@ async function downloadLink(url) {
   try {
     out = await run(execFile, ytDlpPath(), args, DOWNLOAD_TIMEOUT_MS);
   } catch (err) {
-    throw downloadError(err);
+    throw downloadError(err, sitesText);
   }
   const file = out.stdout.trim().split('\n').pop()?.trim();
   if (!file) {
@@ -169,4 +175,4 @@ async function buildLinkFilter(file, full) {
   return parts.join(',') || null;
 }
 
-module.exports = { findLink, isAllowedLink, parseLinkBody, downloadLink, buildLinkFilter, isYtDlpMissing, MISSING_MSG };
+module.exports = { findLink, isAllowedLink, parseLinkBody, downloadLink, buildLinkFilter, isYtDlpMissing, MISSING_MSG, MAX_DOWNLOAD_BYTES, VIDEO_ALLOWED_HOSTS };
